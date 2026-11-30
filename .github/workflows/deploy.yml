@@ -41,7 +41,7 @@ jobs:
       - uses: aws-actions/amazon-ecr-login@v2
       - name: Build deployable image
         run: docker build -f docker/Dockerfile -t "$ECR_REPOSITORY_URL:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" .
-      - uses: aquasecurity/trivy-action@0.35.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           severity: CRITICAL,HIGH

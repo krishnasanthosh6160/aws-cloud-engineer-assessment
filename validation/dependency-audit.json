@@ -1,0 +1,107 @@
+[
+  {
+    "package": "Mako",
+    "version": "1.4.3",
+    "vulnerabilities": []
+  },
+  {
+    "package": "MarkupSafe",
+    "version": "3.0.4",
+    "vulnerabilities": []
+  },
+  {
+    "package": "SQLAlchemy",
+    "version": "2.0.48",
+    "vulnerabilities": []
+  },
+  {
+    "package": "alembic",
+    "version": "1.18.4",
+    "vulnerabilities": []
+  },
+  {
+    "package": "annotated-doc",
+    "version": "0.0.7",
+    "vulnerabilities": []
+  },
+  {
+    "package": "annotated-types",
+    "version": "0.8.0",
+    "vulnerabilities": []
+  },
+  {
+    "package": "anyio",
+    "version": "4.16.0",
+    "vulnerabilities": []
+  },
+  {
+    "package": "click",
+    "version": "8.5.1",
+    "vulnerabilities": []
+  },
+  {
+    "package": "fastapi",
+    "version": "0.135.1",
+    "vulnerabilities": []
+  },
+  {
+    "package": "greenlet",
+    "version": "3.5.6",
+    "vulnerabilities": []
+  },
+  {
+    "package": "h11",
+    "version": "0.16.0",
+    "vulnerabilities": []
+  },
+  {
+    "package": "idna",
+    "version": "3.20",
+    "vulnerabilities": []
+  },
+  {
+    "package": "psycopg",
+    "version": "3.3.3",
+    "vulnerabilities": []
+  },
+  {
+    "package": "psycopg-binary",
+    "version": "3.3.3",
+    "vulnerabilities": []
+  },
+  {
+    "package": "pydantic",
+    "version": "2.14.4",
+    "vulnerabilities": []
+  },
+  {
+    "package": "pydantic_core",
+    "version": "2.50.5",
+    "vulnerabilities": []
+  },
+  {
+    "package": "starlette",
+    "version": "1.10.0",
+    "vulnerabilities": []
+  },
+  {
+    "package": "typing-inspection",
+    "version": "0.4.5",
+    "vulnerabilities": []
+  },
+  {
+    "package": "typing_extensions",
+    "version": "4.16.0",
+    "vulnerabilities": []
+  },
+  {
+    "package": "tzdata",
+    "version": "2026.6",
+    "vulnerabilities": []
+  },
+  {
+    "package": "uvicorn",
+    "version": "0.41.0",
+    "vulnerabilities": []
+  }
+]

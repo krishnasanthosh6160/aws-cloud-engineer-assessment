@@ -1,0 +1,33 @@
+flowchart TB
+  Users -->|DNS lookup| Route53[Route 53]
+  Users -->|HTTPS 443| ALB[ALB + ACM]
+  WAF[AWS WAF] -. protects .-> ALB
+  subgraph VPC[Production VPC across two AZs]
+    subgraph AZA[Availability Zone A]
+      NATA[NAT Gateway: public subnet]
+      APPA[ECS Fargate: private app subnet]
+      PRIMARY[(RDS primary: isolated DB subnet)]
+    end
+    subgraph AZB[Availability Zone B]
+      NATB[NAT Gateway: public subnet]
+      APPB[ECS Fargate: private app subnet]
+      STANDBY[(RDS standby: isolated DB subnet)]
+    end
+    ALB -->|HTTP 8000, SG restricted| APPA
+    ALB -->|HTTP 8000, SG restricted| APPB
+    APPA -->|TLS 5432| PRIMARY
+    APPB -->|TLS 5432| PRIMARY
+    PRIMARY -->|Synchronous replication| STANDBY
+    APPA -. outbound HTTPS .-> NATA
+    APPB -. outbound HTTPS .-> NATB
+  end
+  ECR[ECR image digest] -. image .-> APPA
+  Secrets[Secrets Manager] -. inject .-> APPA
+  Secrets -. inject .-> APPB
+  APPA -. JSON logs .-> CW[CloudWatch + SNS]
+  APPB -. JSON logs .-> CW
+  ALB -. access logs .-> S3[Private S3]
+  Trail[CloudTrail] --> S3
+  CI[GitHub Actions + OIDC] --> ECR
+  CI --> Migration[One-off private migration task]
+  Migration --> PRIMARY

@@ -1,0 +1,5 @@
+bucket       = "REPLACE_WITH_STATE_BUCKET"
+key          = "orders/dev/terraform.tfstate"
+region       = "ap-south-1"
+encrypt      = true
+use_lockfile = true

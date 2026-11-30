@@ -1,0 +1,60 @@
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        required: true
+permissions:
+  contents: read
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: orders-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY_URL: ${{ vars.ECR_REPOSITORY_URL }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_SERVICE: ${{ vars.ECS_SERVICE }}
+      APP_TASK_FAMILY: ${{ vars.APP_TASK_FAMILY }}
+      MIGRATION_TASK_FAMILY: ${{ vars.MIGRATION_TASK_FAMILY }}
+      APP_SUBNETS: ${{ vars.APP_SUBNETS }}
+      APP_SECURITY_GROUP: ${{ vars.APP_SECURITY_GROUP }}
+      API_URL: ${{ vars.API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build deployable image
+        run: docker build -f docker/Dockerfile -t "$ECR_REPOSITORY_URL:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" .
+      - uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Push and resolve immutable image digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker push "$ECR_REPOSITORY_URL:$TAG"
+          REPOSITORY="${ECR_REPOSITORY_URL#*/}"
+          DIGEST=$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$TAG" --query 'imageDetails[0].imageDigest' --output text)
+          echo "IMAGE_URI=$ECR_REPOSITORY_URL@$DIGEST" >> "$GITHUB_ENV"
+      - name: Migrate, deploy, verify and roll back on failure
+        run: python scripts/deploy.py

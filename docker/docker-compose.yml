@@ -1,0 +1,3 @@
+# Run from the repository root: docker compose -f docker/docker-compose.yml up --build
+include:
+  - ../compose.yaml

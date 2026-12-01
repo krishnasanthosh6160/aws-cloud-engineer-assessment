@@ -1,11 +1,11 @@
 
-FROM python:3.12-slim-trixie AS builder
+FROM python:3.15-slim-trixie AS builder
 
 WORKDIR /build
 COPY requirements.txt .
 RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
-FROM python:3.12-slim-trixie
+FROM python:3.15-slim-trixie
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 

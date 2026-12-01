@@ -2,6 +2,7 @@ variable "name" { type = string }
 variable "cidr" { type = string }
 variable "azs" { type = list(string) }
 variable "single_nat" { type = bool }
+variable "enable_nat" { type = bool }
 
 resource "aws_vpc" "this" {
   cidr_block           = var.cidr
@@ -43,11 +44,11 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 resource "aws_eip" "nat" {
-  count  = var.single_nat ? 1 : 2
+  count  = var.enable_nat ? (var.single_nat ? 1 : 2) : 0
   domain = "vpc"
 }
 resource "aws_nat_gateway" "this" {
-  count         = var.single_nat ? 1 : 2
+  count         = var.enable_nat ? (var.single_nat ? 1 : 2) : 0
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
   depends_on    = [aws_internet_gateway.this]
@@ -57,7 +58,7 @@ resource "aws_route_table" "app" {
   vpc_id = aws_vpc.this.id
 }
 resource "aws_route" "nat" {
-  count                  = 2
+  count                  = var.enable_nat ? 2 : 0
   route_table_id         = aws_route_table.app[count.index].id
   destination_cidr_block = "0.0.0.0/0"
   nat_gateway_id         = aws_nat_gateway.this[var.single_nat ? 0 : count.index].id

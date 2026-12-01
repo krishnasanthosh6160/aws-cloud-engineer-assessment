@@ -43,8 +43,19 @@ def main():
     previous, previous_count = original["taskDefinition"], original["desiredCount"]
     task = revision(os.getenv("APP_TASK_FAMILY", previous), image)
     migration = revision(os.environ["MIGRATION_TASK_FAMILY"], image)
-    network = {"awsvpcConfiguration": {"subnets": os.environ["APP_SUBNETS"].split(","),
-        "securityGroups": [os.environ["APP_SECURITY_GROUP"]], "assignPublicIp": "DISABLED"}}
+    assign_public_ip = os.getenv("ECS_ASSIGN_PUBLIC_IP", "DISABLED").upper()
+    if assign_public_ip not in {"ENABLED", "DISABLED"}:
+        raise ValueError("ECS_ASSIGN_PUBLIC_IP must be ENABLED or DISABLED")
+
+    subnets = [s.strip() for s in os.environ["APP_SUBNETS"].split(",") if s.strip()]
+    if not subnets:
+        raise ValueError("APP_SUBNETS must contain at least one subnet ID")
+
+    network = {"awsvpcConfiguration": {
+        "subnets": subnets,
+        "securityGroups": [os.environ["APP_SECURITY_GROUP"]],
+        "assignPublicIp": assign_public_ip
+    }}
     started = aws("ecs", "run-task", "--cluster", cluster, "--task-definition", migration,
                   "--launch-type", "FARGATE", "--network-configuration", json.dumps(network))
     if started.get("failures") or not started.get("tasks"):

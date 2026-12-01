@@ -6,6 +6,8 @@ output "migration_task_family" { value = aws_ecs_task_definition.migration.famil
 output "app_subnets" { value = module.network.app_subnets }
 output "app_security_group" { value = aws_security_group.app.id }
 output "application_secret_arn" { value = aws_secretsmanager_secret.app.arn }
-output "api_url" { value = "https://${var.domain_name}" }
+output "api_url" {
+  value = var.enable_https ? "https://${var.domain_name}" : "http://${aws_lb.api.dns_name}"
+}
 output "github_role_arn" { value = try(aws_iam_role.github[0].arn, null) }
 output "alerts_topic_arn" { value = aws_sns_topic.alerts.arn }

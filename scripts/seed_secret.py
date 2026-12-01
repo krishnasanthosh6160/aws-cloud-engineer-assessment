@@ -1,23 +1,37 @@
-"""Create initial application credentials in an existing empty secret; never print values."""
+﻿"""Initialize an empty application secret without exposing generated credentials."""
 import argparse
 import json
 import secrets
-import subprocess
+
+import boto3
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("secret_arn")
     args = parser.parse_args()
-    result = subprocess.run(["aws", "secretsmanager", "describe-secret", "--secret-id", args.secret_arn,
-                             "--output", "json"], check=True, capture_output=True, text=True)
-    if json.loads(result.stdout).get("VersionIdsToStages"):
-        raise SystemExit("Secret already contains a value; use a reviewed rotation procedure.")
-    value = json.dumps({"username": "orders_app", "password": secrets.token_urlsafe(36), "api_key": secrets.token_urlsafe(36)})
-    # CLI request is passed on stdin, keeping credentials out of process arguments and disk.
-    request = json.dumps({"SecretId": args.secret_arn, "SecretString": value})
-    subprocess.run(["aws", "secretsmanager", "put-secret-value", "--cli-input-json", "file:///dev/stdin"],
-                   input=request, text=True, check=True, stdout=subprocess.DEVNULL)
+
+    session = boto3.Session()
+    client = session.client("secretsmanager")
+
+    metadata = client.describe_secret(SecretId=args.secret_arn)
+
+    if metadata.get("VersionIdsToStages"):
+        raise SystemExit(
+            "Secret already contains a value; use a reviewed rotation procedure."
+        )
+
+    value = {
+        "username": "orders_app",
+        "password": secrets.token_urlsafe(36),
+        "api_key": secrets.token_urlsafe(36),
+    }
+
+    client.put_secret_value(
+        SecretId=args.secret_arn,
+        SecretString=json.dumps(value),
+    )
+
     print("Application secret initialized. Retrieve API key only through an authorized secret reader.")
 
 

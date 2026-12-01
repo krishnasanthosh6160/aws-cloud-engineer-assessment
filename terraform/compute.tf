@@ -124,9 +124,9 @@ resource "aws_ecs_service" "app" {
     rollback = true
   }
   network_configuration {
-    subnets          = module.network.app_subnets
+    subnets          = var.ecs_use_public_subnets ? module.network.public_subnets : module.network.app_subnets
     security_groups  = [aws_security_group.app.id]
-    assign_public_ip = false
+    assign_public_ip = var.ecs_use_public_subnets
   }
   load_balancer {
     target_group_arn = aws_lb_target_group.api.arn
@@ -134,7 +134,12 @@ resource "aws_ecs_service" "app" {
     container_port   = 8000
   }
   lifecycle { ignore_changes = [desired_count, task_definition] }
-  depends_on = [aws_lb_listener.https, aws_iam_role_policy.execution]
+  depends_on = [
+    aws_lb_listener.http,
+    aws_lb_listener.http_forward,
+    aws_lb_listener.https,
+    aws_iam_role_policy.execution
+  ]
 }
 resource "aws_appautoscaling_target" "app" {
   count              = var.enable_service ? 1 : 0

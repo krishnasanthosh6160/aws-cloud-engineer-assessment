@@ -11,6 +11,7 @@ module "network" {
   cidr       = var.vpc_cidr
   azs        = local.azs
   single_nat = var.environment != "prod"
+  enable_nat = var.environment != "staging"
 }
 
 resource "aws_ecr_repository" "app" {
